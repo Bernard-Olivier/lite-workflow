@@ -19,7 +19,7 @@ artifacts/lite-workflow/{task dir}/plan.md   <- you write it, step 4
 
 If no directory matches, list the directories that do exist and stop. If `$task_id` already includes the title, use it as given. If it holds no `task.md`, send the user to `/ideate-lite` and stop.
 
-Read `task.md` first, along with the `task.md` of any id under its **Dependencies**. **`task.md` is the contract**: the plan implements its requirements and nothing outside them.
+Read `task.md` first, along with the `task.md` of any id under its **Dependencies**. A dependency with no directory was done and deleted. **`task.md` is the contract**: the plan implements its requirements and nothing outside them.
 
 If `plan.md` already exists this is an **amendment**. The steps are the same — each says what changes.
 

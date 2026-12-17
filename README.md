@@ -29,17 +29,14 @@ reports all of them.
 ## Artifacts
 
 ```
-artifacts/lite-workflow/{task id}/
+artifacts/lite-workflow/{task id}-{title}/
   task.md
   plan.md
-  {module}.{ext}
 ```
 
-The `{module}.{ext}` files are the interfaces `/plan-lite` writes for the modules under the plan's **API Design**.
-They are the API contract `/build-lite` implements against, and they stay in the task directory.
-
 A task id is a two-letter code plus a number — `aa-00`, `aa-05`. The code is allocated once per ideate session and
-shared by every task that session produces, so related tasks stay recognisable while each stands on its own.
+shared by every task that session produces, so related tasks stay recognisable while each stands on its own. Ids are
+unique among the task directories that exist; once a task's directory is deleted, its id can be reused.
 
 Commit the artifacts alongside the code. They are the workflow's only state, so they need to survive an interrupted
 session and travel with the branch. Delete a task's directory once it is done.

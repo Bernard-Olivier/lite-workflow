@@ -12,8 +12,10 @@ The idea: `$ARGUMENTS`. If it is empty, ask for one before doing anything else.
 Artifacts live under `artifacts/lite-workflow/`, one directory per task:
 
 ```
-artifacts/lite-workflow/{task id}/task.md
+artifacts/lite-workflow/{task id}-{title}/task.md
 ```
+
+The title in the directory name is lowercase kebab-case, e.g. `aa-00-login-form`.
 
 Glob `artifacts/lite-workflow/*/task.md` and read the titles and descriptions. If the idea changes tasks that already exist this is an **amendment** — read those `task.md` files in full. The steps are the same; each says what changes. If it is unclear which this is, ask.
 
@@ -31,7 +33,7 @@ Glob `artifacts/lite-workflow/*/task.md` and read the titles and descriptions. I
    Amendment: draft only the tasks that change and name the ones you are leaving alone. If the request is really a new task rather than an edit to an existing one, say so and add it instead — additions are cheap, changes to work already done are not.
 3. **Get approval.** Revise and re-present until they approve. Their approval is the only thing that ends this step.
 4. **Allocate ids.** See [Task ids](#task-ids).
-5. **Write the artifacts.** One `{taskid-title}/task.md` per task from [task-template.md](task-template.md). Strip the `//` comment lines. Every task starts at **Status** `Not started`;
+5. **Write the artifacts.** One `{task id}-{title}/task.md` per task from [task-template.md](task-template.md). Strip the `//` comment lines. Every task starts at **Status** `Not started`.
    Amendment: size the rewrite to the change — a small one appends to the notes section and leaves the rest alone, a large one rewrites the task.
 6. **Report** the tasks in build order, then the next step: `/clear`, then `/plan-lite {task id}`. Say the clear explicitly — planning starts from the artifacts on disk.
    Amendment: say which tasks changed; any of them already planned need `/plan-lite` re-running.
@@ -44,7 +46,7 @@ The two letters are the **session code** — one code for everything this sessio
 
 Number tasks from `00` in increments of 5, in build order — the gaps leave room to insert a task between two others later.
 
-`/plan-lite`, `/build-lite` and the user all refer to tasks by id, so an id once issued is permanent: retired ids stay retired, existing tasks keep their number, and a gap is fine.
+`/plan-lite`, `/build-lite` and the user all refer to tasks by id, so no two task directories may share one. Existing tasks keep their number, and a gap is fine. Once a task's directory is deleted, its id and code can be reused.
 
 ## Task sizing
 
