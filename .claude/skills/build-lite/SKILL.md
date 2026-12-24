@@ -1,7 +1,7 @@
 ---
 name: build-lite
-description: Implement a task's plan sub-task by sub-task, ticking them off as they complete.
-argument-hint: [task id]
+description: Implement a task's plan sub-task by sub-task, ticking them off as they complete. -all builds every planned task.
+argument-hint: [task id | -all]
 arguments: task_id
 disable-model-invocation: true
 ---
@@ -10,7 +10,7 @@ disable-model-invocation: true
 
 ## Resolve arguments first
 
-If `$task_id` is empty, ask for one and stop.
+If `$task_id` is empty, ask for one and stop. If it is `-all`, follow [All tasks](#all-tasks), which runs the rest of this skill once per task.
 
 Sub-tasks run unattended. The whole-task iteration is the first the user sees of the run.
 
@@ -29,6 +29,22 @@ State where you are starting or resuming, and why, before making any change.
 
 Before the first change, set the base commit — see [The diff](#the-diff).
 
+## All tasks
+
+`-all` builds every task in `artifacts/lite-workflow/` one at a time, with a single human review at the end.
+
+1. **Check the plans.** Read every `task.md` and `plan.md`. Leave out a task that is `Done` with every sub-task `Done`. If any other task has no `plan.md`, list those tasks, send the user to `/plan-lite` for each, and stop before building anything. If no tasks are left, say so and stop.
+2. **State the order.** Id order, except that a task comes after its **Dependencies**. If none of the tasks has started, do the `git status` check from [The diff](#the-diff) now. This is the only time it runs: later changes in the tree are the run's own.
+3. **Build each task** in that order. Skip one that is `Review required` with every sub-task `Done`: it only needs the human review. For the others:
+   - Read its `task.md` and `plan.md` from disk again, pick where to start and set its base commit as for a single task.
+   - Run its sub-tasks, then steps 1 and 2 of [The whole-task iteration](#the-whole-task-iteration). Its diff also holds the uncommitted work of tasks built earlier, so give the sub-agent those tasks' `task.md` paths and have it review only the current task's changes and how they fit with the earlier ones.
+   - Set its `task.md` **Status** to `Review required` and go straight to the next task.
+4. **Human review.** Run the full build and tests and fix what fails. Then run steps 3 to 5 of the whole-task iteration once, over every `Review required` task: present the results per task, make each requested change against the task it belongs to, and set them all to `Done` when the user approves.
+
+The plans were written before the earlier tasks were built. Where the code has moved on, adapt the sub-task and note the change under it in `plan.md`.
+
+Stop early only for a blocker: a build or test that cannot be made green, or a requirement that can no longer be met as written. Leave that task `In progress`, start no further tasks, and report what is blocked and which tasks are built. `/build-lite -all` resumes the run.
+
 ## The diff
 
 `plan.md`'s **Base commit** is the commit the build started from. If it is empty, set it to `git rev-parse HEAD`. On a fresh run, with no sub-task started, check `git status` first: if anything outside `artifacts/lite-workflow/` has changed, list it and ask whether to go on, because it will show in the task's diff.
@@ -44,7 +60,7 @@ A sub-task's diff is the same, limited to the files it changed.
 
 - `task.md` is the contract and `plan.md` is the route.
 - Update `plan.md` as you go. It is the only state — a session that dies mid-sub-task must be resumable from the file alone.
-- You review your own work on every sub-task. What you never spawn for a sub-task is a *sub-agent* — the run's one sub-agent review happens on the whole-task iteration.
+- You review your own work on every sub-task. What you never spawn for a sub-task is a *sub-agent* — the task's one sub-agent review happens on the whole-task iteration.
 
 ## The iteration
 
@@ -63,5 +79,5 @@ Once every sub-task is `Done`, run one last iteration to review the whole task a
 1. **Sub-agent review.** Spawn a sub-agent, point it at `task.md`, and give it the base commit and both commands from [The diff](#the-diff) to read the whole task's diff. Brief it to report correctness bugs, requirements missed, scope creep, departures from existing patterns, and seams between sub-tasks. Do not review the diff yourself — this pass is the sub-agent's.
 2. **Act on the findings.** Fix what is real and re-verify. Record each finding you reject, and why, under **Review** in `plan.md`.
 3. **Human review.** Set `task.md`'s **Status** to `Review required`, then present the diff summary, the verification result, and the rejected findings under **Review**. Wait.
-4. **Refine** — only if they had findings. Implement, re-verify, review the diff yourself, back to step 3. No sub-agent from here on: step 1 happens once per run.
+4. **Refine** — only if they had findings. Implement, re-verify, review the diff yourself, back to step 3. No sub-agent from here on: step 1 happens once per task.
 5. **Close it out.** Set `task.md`'s **Status** to `Done`. If a task under the same two-letter code is still not `Done`, name the next one — `/clear`, then `/plan-lite {next task id}`.
