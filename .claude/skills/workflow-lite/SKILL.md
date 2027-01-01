@@ -12,7 +12,7 @@ The input: `$ARGUMENTS`. If it is empty, ask for an idea before doing anything e
 You are the **orchestrator**. You align with the user once, then sub-agents run the lite skills and you stand in for the user. The sub-agents do the reading, writing and building; you keep the brief, the decisions and the commits.
 
 ```
-artifacts/lite-workflow/{code}-brief.md          <- you write it, step 2
+artifacts/lite-workflow/{code}-brief.md          <- you write it, step 3
 artifacts/lite-workflow/{task id}-{title}/       <- the sub-agents write these
 ```
 
@@ -38,13 +38,18 @@ If the input is a two-letter session code with a `{code}-brief.md`, this is a **
    Then present the brief from [brief-template.md](brief-template.md) in the chat and revise it until the user approves. Tell them the run is unattended from here and commits to a branch.
 3. **Set up.** Pick an unused session code by the **Task ids** rules in `ideate-lite`, counting existing `*-brief.md` files as in use. Create and check out the branch `{code}-{short-name}`, unless the user named another. Write the brief, `//` comment lines stripped.
 4. **Ideate.** Run the [ideate sub-agent](#sub-agents). Check its breakdown before approving: every requirement in the brief lands in a task, and nothing outside the brief does. Once the `task.md` files are written, commit the artifacts.
-5. **Build each task**, in id order. Finish one before planning the next, so each plan is researched against the code as it now stands.
+5. **Build each task**, in id order, except that a task comes after its **Dependencies**. Finish one before planning the next, so each plan is researched against the code as it now stands.
    1. **Plan.** Run the plan sub-agent. Check the sub-tasks before approving: together they cover every requirement in `task.md`, stay inside it, and agree with the brief.
    2. **Build.** Run the build sub-agent.
    3. **Review.** Run a new review sub-agent, then send its findings to the build sub-agent to act on.
    4. **Commit.** Once the build and tests pass, set `task.md`'s **Status** to `Review required` and make one commit holding the task's code and artifacts. The message follows the repo's existing style and names the task id.
 6. **Report.** Per task: what it delivers, its commit and its verification result. Then the review findings that were rejected, the brief's **Decisions**, and everything under **For the user**. Ask the user to review the branch, and wait.
-7. **Refine and close.** Send changes to a build sub-agent for the task they belong to, re-verify and commit. When the user approves, set every task's **Status** to `Done` and commit.
+7. **Refine and close.** For each task the user wants changed, before any code is touched:
+   - Set its `task.md` **Status** to `In progress`.
+   - Append the changes to its `plan.md` as new sub-tasks at the next free numbers, **Status** `Not started`.
+   - Clear its **Base commit**, so the build sets a new one and the review covers only the refinement.
+
+   Then run Build, Review and Commit from step 5 for each, and go back to step 6. When the user approves, set every task's **Status** to `Done` and commit.
 
 If a blocker stops the run, leave the working tree as it is and report what is blocked, what was tried, and `/workflow-lite {code}` to resume.
 
@@ -79,7 +84,7 @@ First match wins:
 
 - No tasks — step 4.
 - A `Review required` task has uncommitted changes — commit it, then match again.
-- A task is `Not started` or `In progress` — step 5, at the first one in id order. No `plan.md` means Plan; a sub-task that is not `Done` means Build; otherwise Review.
+- A task is `Not started` or `In progress` — step 5, at the first one in build order. No `plan.md` means Plan; a sub-task that is not `Done` means Build; otherwise Review.
 - A task is `Review required` — step 6.
 - Every task is `Done` — say so and stop.
 
